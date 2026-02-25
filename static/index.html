@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HELLDIVE COMPANION</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- TOP BAR -->
+  <header class="top-bar">
+    <div class="top-bar-left">
+      <span class="logo">⬡</span>
+      <h1 class="title">HELLDIVE <span class="accent">COMPANION</span></h1>
+    </div>
+    <div class="top-bar-right">
+      <span class="online-count" id="onlineCount">-- HELLDIVERS ONLINE</span>
+      <span class="war-clock" id="warClock"></span>
+    </div>
+  </header>
+
+  <!-- NAVIGATION -->
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="war-map">GALACTIC WAR</button>
+    <button class="nav-tab" data-tab="orders">ORDERS &amp; DISPATCHES</button>
+    <button class="nav-tab" data-tab="stats">WAR STATISTICS</button>
+    <button class="nav-tab" data-tab="steam">STEAM PROFILE</button>
+    <button class="nav-tab" data-tab="friends">FRIENDS TRACKER</button>
+    <button class="nav-tab" data-tab="mission-log">MISSION LOG</button>
+  </nav>
+
+  <!-- TAB PANELS -->
+  <main class="content">
+
+    <!-- 1. GALACTIC WAR MAP -->
+    <section id="war-map" class="tab-panel active">
+      <div class="panel-header">
+        <h2>GALACTIC WAR STATUS</h2>
+        <div class="filter-bar">
+          <button class="filter-btn active" data-faction="all">ALL</button>
+          <button class="filter-btn terminid" data-faction="Terminids">TERMINIDS</button>
+          <button class="filter-btn automaton" data-faction="Automatons">AUTOMATONS</button>
+          <button class="filter-btn illuminate" data-faction="Illuminate">ILLUMINATE</button>
+          <button class="filter-btn humans" data-faction="Humans">SUPER EARTH</button>
+        </div>
+      </div>
+      <div class="galaxy-map-wrap" id="galaxyMapWrap">
+        <canvas id="galaxyCanvas"></canvas>
+        <div class="galaxy-tooltip" id="galaxyTooltip"></div>
+        <div class="galaxy-controls">
+          <button class="galaxy-ctrl-btn" id="zoomIn" title="Zoom In">+</button>
+          <button class="galaxy-ctrl-btn" id="zoomOut" title="Zoom Out">&minus;</button>
+          <button class="galaxy-ctrl-btn" id="zoomReset" title="Reset View">&#8634;</button>
+        </div>
+        <div class="galaxy-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:var(--humans)"></span>Humans</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--terminid)"></span>Terminids</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--automaton)"></span>Automatons</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--illuminate)"></span>Illuminate</span>
+        </div>
+        <!-- Planet detail panel (inside wrap for absolute positioning) -->
+        <div class="planet-detail-panel" id="planetDetailPanel">
+          <button class="modal-close" id="detailPanelClose">&times;</button>
+          <div id="planetDetailContent"></div>
+        </div>
+      </div>
+
+      <!-- Planet detail modal (fallback for mobile) -->
+      <div class="modal-overlay" id="planetModal">
+        <div class="modal">
+          <button class="modal-close" id="planetModalClose">&times;</button>
+          <div id="planetModalContent"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MAJOR ORDERS & DISPATCHES -->
+    <section id="orders" class="tab-panel">
+      <div class="two-col">
+        <div class="col">
+          <h2>MAJOR ORDERS</h2>
+          <div id="majorOrders" class="card-stack"></div>
+        </div>
+        <div class="col">
+          <h2>DISPATCHES</h2>
+          <div id="dispatches" class="card-stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. WAR STATISTICS -->
+    <section id="stats" class="tab-panel">
+      <h2>GLOBAL WAR STATISTICS</h2>
+      <div class="stats-grid" id="statsGrid"></div>
+    </section>
+
+    <!-- 4. STEAM PROFILE -->
+    <section id="steam" class="tab-panel">
+      <div class="steam-lookup">
+        <h2>STEAM PROFILE</h2>
+        <div class="input-group">
+          <input type="text" id="steamIdInput" placeholder="Enter Steam ID (e.g. 76561198012345678)" />
+          <button id="steamLookupBtn" class="btn-primary">LOOK UP</button>
+        </div>
+      </div>
+      <div id="steamProfile" class="steam-profile-area"></div>
+      <div id="achievementArea" class="achievement-area"></div>
+    </section>
+
+    <!-- 5. FRIENDS TRACKER -->
+    <section id="friends" class="tab-panel">
+      <h2>FRIENDS TRACKER</h2>
+      <p class="hint" id="friendsHint">Enter a Steam ID in the Steam Profile tab first.</p>
+      <div class="friends-controls" id="friendsControls" style="display:none">
+        <button class="filter-btn active" data-ffilter="all">ALL</button>
+        <button class="filter-btn" data-ffilter="playing">PLAYING HD2</button>
+        <button class="filter-btn" data-ffilter="online">ONLINE</button>
+      </div>
+      <div id="friendsList" class="friends-grid"></div>
+    </section>
+
+    <!-- 6. MISSION LOG -->
+    <section id="mission-log" class="tab-panel">
+      <div class="two-col">
+        <div class="col">
+          <h2>LOG MISSION</h2>
+          <form id="missionForm" class="mission-form">
+            <label>Mission Type
+              <select name="type">
+                <option>Eradicate</option>
+                <option>Blitz</option>
+                <option>Defense</option>
+                <option>Spread Democracy</option>
+                <option>Retrieve Data</option>
+                <option>Launch ICBM</option>
+                <option>Evacuate</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label>Difficulty
+              <select name="difficulty">
+                <option>1 - Trivial</option>
+                <option>2 - Easy</option>
+                <option>3 - Medium</option>
+                <option>4 - Challenging</option>
+                <option>5 - Hard</option>
+                <option>6 - Extreme</option>
+                <option>7 - Suicide Mission</option>
+                <option>8 - Impossible</option>
+                <option>9 - Helldive</option>
+                <option>10 - Super Helldive</option>
+              </select>
+            </label>
+            <label>Kills <input type="number" name="kills" min="0" value="0"></label>
+            <label>Deaths <input type="number" name="deaths" min="0" value="0"></label>
+            <label>Samples <input type="number" name="samples" min="0" value="0"></label>
+            <label>Result
+              <select name="result">
+                <option>Success</option>
+                <option>Failure</option>
+                <option>Extraction</option>
+              </select>
+            </label>
+            <button type="submit" class="btn-primary">LOG MISSION</button>
+          </form>
+        </div>
+        <div class="col">
+          <h2>PERSONAL TRENDS</h2>
+          <div class="chart-area">
+            <canvas id="missionChart" width="600" height="300"></canvas>
+          </div>
+          <h3>RECENT MISSIONS</h3>
+          <div id="missionHistory" class="mission-history"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>HELLDIVE COMPANION — FOR SUPER EARTH</span>
+    <span>Data: <a href="https://api.helldivers2.dev" target="_blank">helldivers2.dev</a> + Steam Web API</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
