@@ -768,6 +768,7 @@ async function loadWarMap() {
 
     computeMapScale();
     drawGalaxy();
+    renderCampaignSidebar();
   } catch (e) {
     const ctx = galaxy.ctx;
     if (ctx) {
@@ -781,6 +782,120 @@ async function loadWarMap() {
     }
   }
 }
+
+// ---- CAMPAIGN SIDEBAR ----
+function renderCampaignSidebar() {
+  const list = $('#campaignList');
+  const countEl = $('#campaignCount');
+  
+  if (!state.campaigns.length) {
+    list.innerHTML = '<div class="hint" style="padding:1rem;text-align:center">No active campaigns</div>';
+    countEl.textContent = '0';
+    return;
+  }
+
+  // Sort campaigns by player count descending
+  const sorted = [...state.campaigns].sort((a, b) => {
+    const pa = (a.planet?.statistics?.playerCount) || 0;
+    const pb = (b.planet?.statistics?.playerCount) || 0;
+    return pb - pa;
+  });
+
+  countEl.textContent = sorted.length;
+
+  list.innerHTML = sorted.map(c => {
+    const p = c.planet || {};
+    const faction = normFaction(ownerFaction(p));
+    const color = FACTION_COLORS[faction] || '#666';
+    const lib = liberation(p);
+    const players = p.statistics?.playerCount || 0;
+    const isSelected = galaxy.selectedPlanet === p.index;
+
+    return `
+      <div class="campaign-item ${isSelected ? 'active' : ''}" data-planet-index="${p.index}">
+        <div class="campaign-item-header">
+          <span class="faction-dot" style="background:${color}"></span>
+          <span class="campaign-item-name">${p.name || 'Unknown'}</span>
+          <span class="campaign-item-players">${fmtCompact(players)}</span>
+        </div>
+        <div class="campaign-item-bar">
+          <div class="lib-bar"><div class="lib-fill" style="width:${lib}%;background:${color}"></div></div>
+          <span class="lib-pct">${lib.toFixed(1)}%</span>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Click handler
+  list.querySelectorAll('.campaign-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const idx = parseInt(item.dataset.planetIndex);
+      const planet = state.planets.find(p => p.index === idx);
+      if (planet) {
+        galaxy.selectedPlanet = planet.index;
+        showPlanetDetailPanel(planet);
+        zoomToPlanet(planet);
+        renderCampaignSidebar(); // update active state
+      }
+    });
+  });
+}
+
+// ---- PLANET SEARCH ----
+const searchInput = $('#planetSearchInput');
+const searchResults = $('#searchResults');
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if (q.length < 2) {
+    searchResults.classList.remove('open');
+    return;
+  }
+
+  const matches = state.planets
+    .filter(p => p.name && p.name.toLowerCase().includes(q))
+    .slice(0, 10);
+
+  if (matches.length === 0) {
+    searchResults.classList.remove('open');
+    return;
+  }
+
+  searchResults.innerHTML = matches.map(p => {
+    const faction = normFaction(ownerFaction(p));
+    const color = FACTION_COLORS[faction] || '#666';
+    return `<div class="search-result-item" data-planet-index="${p.index}">
+      <span class="faction-dot" style="background:${color}"></span>
+      <span>${p.name}</span>
+    </div>`;
+  }).join('');
+  searchResults.classList.add('open');
+
+  searchResults.querySelectorAll('.search-result-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const idx = parseInt(item.dataset.planetIndex);
+      const planet = state.planets.find(p => p.index === idx);
+      if (planet) {
+        galaxy.selectedPlanet = planet.index;
+        showPlanetDetailPanel(planet);
+        zoomToPlanet(planet);
+        searchInput.value = '';
+        searchResults.classList.remove('open');
+        renderCampaignSidebar();
+      }
+    });
+  });
+});
+
+searchInput.addEventListener('blur', () => {
+  setTimeout(() => searchResults.classList.remove('open'), 200);
+});
+
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    searchInput.value = '';
+    searchResults.classList.remove('open');
+  }
+});
 
 // Faction filter buttons
 $$('.filter-bar .filter-btn').forEach(btn => {
@@ -800,8 +915,8 @@ initGalaxyMap();
 async function loadOrders() {
   const ordersEl = $('#majorOrders');
   const dispEl = $('#dispatches');
-  ordersEl.innerHTML = '<div class="loading">LOADING ORDERS</div>';
-  dispEl.innerHTML = '<div class="loading">LOADING DISPATCHES</div>';
+  ordersEl.innerHTML = Array(3).fill('<div class="skeleton skeleton-card"></div>').join('');
+  dispEl.innerHTML = Array(3).fill('<div class="skeleton skeleton-card"></div>').join('');
 
   try {
     const [assignments, dispatches] = await Promise.all([
@@ -866,7 +981,7 @@ async function loadOrders() {
 // ---- 3. WAR STATISTICS ----
 async function loadStats() {
   const grid = $('#statsGrid');
-  grid.innerHTML = '<div class="loading">LOADING STATISTICS</div>';
+  grid.innerHTML = Array(12).fill('<div class="skeleton skeleton-stat"></div>').join('');
 
   try {
     const data = await api('/api/statistics');

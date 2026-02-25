@@ -44,6 +44,21 @@
           <button class="filter-btn humans" data-faction="Humans">SUPER EARTH</button>
         </div>
       </div>
+      <div class="war-map-layout">
+      <!-- Campaign Sidebar -->
+      <aside class="campaign-sidebar" id="campaignSidebar">
+        <div class="sidebar-header">
+          <h3>ACTIVE CAMPAIGNS</h3>
+          <span class="sidebar-count" id="campaignCount">0</span>
+        </div>
+        <div class="planet-search">
+          <input type="text" id="planetSearchInput" placeholder="Search planet..." autocomplete="off" />
+          <div class="search-results" id="searchResults"></div>
+        </div>
+        <div class="campaign-list" id="campaignList">
+          <div class="loading">LOADING</div>
+        </div>
+      </aside>
       <div class="galaxy-map-wrap" id="galaxyMapWrap">
         <canvas id="galaxyCanvas"></canvas>
         <div class="galaxy-tooltip" id="galaxyTooltip"></div>
@@ -64,6 +79,7 @@
           <div id="planetDetailContent"></div>
         </div>
       </div>
+      </div><!-- /war-map-layout -->
 
       <!-- Planet detail modal (fallback for mobile) -->
       <div class="modal-overlay" id="planetModal">
