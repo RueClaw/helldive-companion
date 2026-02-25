@@ -270,9 +270,9 @@ function computeMapScale() {
 
 function getPlanetRadius(planet) {
   const players = planet.statistics?.playerCount || 0;
-  if (players === 0) return 12;
-  // Scale from 15 to 55 based on player count (sqrt scale for visual balance)
-  return 15 + Math.sqrt(players / galaxy.maxPlayers) * 40;
+  if (players === 0) return 4;
+  // Small core, big glow — planets are dots, auras are the show
+  return 4 + Math.sqrt(players / galaxy.maxPlayers) * 10;
 }
 
 function drawGalaxy() {
@@ -394,24 +394,37 @@ function drawGalaxy() {
 
     const pulse = 0.5 + 0.5 * Math.sin(now * 0.003 + p.index);
 
-    // Outer ambient glow for ALL planets
+    // Massive outer ambient glow for ALL planets
     ctx.beginPath();
-    const ambientR = r + 6 + pulse * 4;
-    const ambGrad = ctx.createRadialGradient(sx, sy, r * 0.3, sx, sy, ambientR);
-    ambGrad.addColorStop(0, glow.replace('0.35', '0.25'));
-    ambGrad.addColorStop(0.6, glow.replace('0.35', '0.08'));
+    const ambientR = r * 4 + 20 + pulse * 12;
+    const ambGrad = ctx.createRadialGradient(sx, sy, r * 0.2, sx, sy, ambientR);
+    ambGrad.addColorStop(0, glow.replace('0.35', '0.4'));
+    ambGrad.addColorStop(0.3, glow.replace('0.35', '0.15'));
+    ambGrad.addColorStop(0.6, glow.replace('0.35', '0.05'));
     ambGrad.addColorStop(1, 'transparent');
     ctx.fillStyle = ambGrad;
     ctx.arc(sx, sy, ambientR, 0, Math.PI * 2);
     ctx.fill();
 
+    // Second softer bloom layer
+    ctx.beginPath();
+    const bloomR = r * 2.5 + 10 + pulse * 6;
+    const bloomGrad = ctx.createRadialGradient(sx, sy, r * 0.1, sx, sy, bloomR);
+    bloomGrad.addColorStop(0, glow.replace('0.35', '0.5'));
+    bloomGrad.addColorStop(0.5, glow.replace('0.35', '0.12'));
+    bloomGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = bloomGrad;
+    ctx.arc(sx, sy, bloomR, 0, Math.PI * 2);
+    ctx.fill();
+
     // Extra intense glow for campaigns / selected
     if (isCampaign || isSelected) {
       ctx.beginPath();
-      const glowR = r + (isSelected ? 14 : 10) + pulse * 4;
-      const grad = ctx.createRadialGradient(sx, sy, r * 0.3, sx, sy, glowR);
-      grad.addColorStop(0, isSelected ? 'rgba(245, 197, 24, 0.5)' : glow.replace('0.35', '0.45'));
-      grad.addColorStop(0.5, isSelected ? 'rgba(245, 197, 24, 0.15)' : glow.replace('0.35', '0.12'));
+      const glowR = r * 5 + (isSelected ? 30 : 24) + pulse * 10;
+      const grad = ctx.createRadialGradient(sx, sy, r * 0.2, sx, sy, glowR);
+      grad.addColorStop(0, isSelected ? 'rgba(245, 197, 24, 0.6)' : glow.replace('0.35', '0.55'));
+      grad.addColorStop(0.3, isSelected ? 'rgba(245, 197, 24, 0.2)' : glow.replace('0.35', '0.18'));
+      grad.addColorStop(0.6, isSelected ? 'rgba(245, 197, 24, 0.05)' : glow.replace('0.35', '0.04'));
       grad.addColorStop(1, 'transparent');
       ctx.fillStyle = grad;
       ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
@@ -420,9 +433,9 @@ function drawGalaxy() {
       // Pulsing ring for campaigns
       if (isCampaign) {
         ctx.beginPath();
-        ctx.arc(sx, sy, r + 4 + pulse * 6, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(230, 57, 70, ${0.2 + pulse * 0.3})`;
-        ctx.lineWidth = 1;
+        ctx.arc(sx, sy, r + 8 + pulse * 12, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(230, 57, 70, ${0.3 + pulse * 0.4})`;
+        ctx.lineWidth = 1.5;
         ctx.stroke();
       }
     }
